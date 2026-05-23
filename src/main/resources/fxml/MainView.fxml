@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SeparatorMenuItem?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane fx:id="root" styleClass="app-root" xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.pixellab.ui.MainController">
+    <top>
+        <VBox spacing="0">
+            <HBox styleClass="app-header" alignment="CENTER_LEFT">
+                <VBox styleClass="brand-block">
+                    <Label fx:id="appLogoLabel" styleClass="app-logo"/>
+                    <Label fx:id="appTaglineLabel" styleClass="app-tagline"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox spacing="8" alignment="CENTER_RIGHT">
+                    <Button fx:id="btnOpen" styleClass="tool-button, tool-button-primary" onAction="#onOpenImage"/>
+                    <Button fx:id="btnSave" styleClass="tool-button" onAction="#onSaveImage"/>
+                    <Button fx:id="btnReset" styleClass="tool-button, tool-button-accent" onAction="#onResetImage"/>
+                </HBox>
+            </HBox>
+            <MenuBar styleClass="hidden-menu">
+                <Menu fx:id="menuFile">
+                    <MenuItem fx:id="menuOpen" onAction="#onOpenImage"/>
+                    <MenuItem fx:id="menuSave" onAction="#onSaveImage"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem fx:id="menuReset" onAction="#onResetImage"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem fx:id="menuExit" onAction="#onExit"/>
+                </Menu>
+            </MenuBar>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox styleClass="workspace-shell">
+            <ScrollPane fx:id="workspaceScroll" styleClass="workspace-scroll"
+                        fitToWidth="true" fitToHeight="true" pannable="true" VBox.vgrow="ALWAYS">
+                <StackPane fx:id="workspacePane" styleClass="workspace-card" minHeight="280" minWidth="320">
+                    <ImageView fx:id="workspaceImageView" styleClass="workspace-image" pickOnBounds="true"/>
+                    <VBox fx:id="workspaceEmpty" styleClass="empty-state" alignment="CENTER">
+                        <Label styleClass="empty-icon" text="🖼"/>
+                        <Label fx:id="emptyTitleLabel" styleClass="empty-title"/>
+                        <Label fx:id="emptySubtitleLabel" styleClass="empty-subtitle"/>
+                        <Label fx:id="emptyHintLabel" styleClass="empty-hint"/>
+                    </VBox>
+                </StackPane>
+            </ScrollPane>
+        </VBox>
+    </center>
+
+    <right>
+        <ScrollPane fx:id="sidebarScroll" styleClass="sidebar-scroll"
+                    fitToWidth="true" prefWidth="380" minWidth="320" hbarPolicy="NEVER">
+            <VBox fx:id="sidebarContent" styleClass="sidebar-content" spacing="14" fillWidth="true" minWidth="300">
+                <padding>
+                    <Insets top="18" right="18" bottom="18" left="18"/>
+                </padding>
+
+                <VBox styleClass="sidebar-header">
+                    <Label fx:id="sidebarTitleLabel" styleClass="sidebar-title"/>
+                    <Label fx:id="sidebarSubtitleLabel" styleClass="sidebar-subtitle"/>
+                </VBox>
+
+                <VBox styleClass="card card-compact">
+                    <Label fx:id="sidebarSectionImage" styleClass="section-title"/>
+                    <HBox styleClass="meta-row">
+                        <Label fx:id="metaKeyName" styleClass="meta-key"/>
+                        <Label fx:id="metaNameLabel" styleClass="meta-value" wrapText="true" HBox.hgrow="ALWAYS"/>
+                    </HBox>
+                    <HBox styleClass="meta-row">
+                        <Label fx:id="metaKeyFormat" styleClass="meta-key"/>
+                        <Label fx:id="metaFormatLabel" styleClass="meta-value"/>
+                    </HBox>
+                    <HBox styleClass="meta-row">
+                        <Label fx:id="metaKeySize" styleClass="meta-key"/>
+                        <Label fx:id="metaSizeLabel" styleClass="meta-value"/>
+                    </HBox>
+                    <HBox styleClass="meta-row">
+                        <Label fx:id="metaKeyDimensions" styleClass="meta-key"/>
+                        <Label fx:id="metaDimensionsLabel" styleClass="meta-value"/>
+                    </HBox>
+                </VBox>
+
+                <Label fx:id="optionsPlaceholder" styleClass="options-placeholder" wrapText="true" maxWidth="Infinity"/>
+
+                <VBox fx:id="optionsPanel" visible="false" managed="false" spacing="14" fillWidth="true">
+                    <VBox styleClass="card">
+                        <Label fx:id="sidebarSectionColor" styleClass="section-title"/>
+                        <Label fx:id="colorSpaceLabel" styleClass="field-label"/>
+                        <ComboBox fx:id="colorSpaceCombo" maxWidth="Infinity"/>
+                    </VBox>
+
+                    <VBox styleClass="card">
+                        <Label fx:id="sidebarSectionPicker" styleClass="section-title"/>
+                        <Label fx:id="colorValuesLabel" styleClass="color-values-box" wrapText="true" maxWidth="Infinity"/>
+                    </VBox>
+
+                    <VBox styleClass="card">
+                        <Label fx:id="sidebarSectionView2d" styleClass="section-title"/>
+                        <StackPane fx:id="colorSpace2DHost" styleClass="view-port" maxWidth="Infinity"/>
+                    </VBox>
+
+                    <VBox styleClass="card">
+                        <Label fx:id="sidebarSectionView3d" styleClass="section-title"/>
+                        <Label fx:id="view3dHintLabel" styleClass="section-hint"/>
+                        <StackPane fx:id="colorSpace3DHost" styleClass="view-port" maxWidth="Infinity"/>
+                    </VBox>
+
+                    <VBox styleClass="card">
+                        <Label fx:id="sidebarSectionChannels" styleClass="section-title"/>
+                        <VBox fx:id="channelControlsBox" spacing="8" fillWidth="true"/>
+                    </VBox>
+
+                    <VBox styleClass="card">
+                        <Label fx:id="sidebarSectionChannelViews" styleClass="section-title"/>
+                        <HBox fx:id="channelPreviewsBox" styleClass="channel-previews-row"/>
+                    </VBox>
+
+                    <VBox styleClass="card card-compact">
+                        <Label fx:id="sidebarSectionPalette" styleClass="section-title"/>
+                        <Label fx:id="paletteLabel" styleClass="field-label"/>
+                        <Spinner fx:id="paletteSizeSpinner" maxWidth="Infinity" editable="true"/>
+                    </VBox>
+                </VBox>
+
+                <Label fx:id="sidebarHint" styleClass="footer-hint" wrapText="true" maxWidth="Infinity"/>
+            </VBox>
+        </ScrollPane>
+    </right>
+
+    <bottom>
+        <HBox styleClass="status-bar" alignment="CENTER_LEFT">
+            <Region fx:id="statusDot" styleClass="status-dot, status-dot-idle" minWidth="8" minHeight="8"/>
+            <Label fx:id="statusLabel" styleClass="status-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        </HBox>
+    </bottom>
+</BorderPane>
