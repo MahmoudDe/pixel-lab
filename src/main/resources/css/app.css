@@ -8,12 +8,35 @@
 
 /* —— Top bar —— */
 .app-header {
-    -fx-background-color: linear-gradient(to bottom, #1f2335, #1a1b26);
-    -fx-border-color: transparent transparent #3b4261 transparent;
-    -fx-border-width: 0 0 1 0;
-    -fx-padding: 12 20 12 20;
+    -fx-background-color: linear-gradient(to bottom, #24283b, #1a1b26);
+    -fx-padding: 14 22 14 22;
     -fx-spacing: 16;
     -fx-alignment: center-left;
+}
+
+.header-accent-line {
+    -fx-background-color: linear-gradient(to right, #7aa2f7, #bb9af7, #7dcfff);
+    -fx-opacity: 0.85;
+}
+
+.brand-row {
+    -fx-alignment: center-left;
+}
+
+.brand-badge {
+    -fx-background-color: linear-gradient(to bottom right, #7aa2f7, #bb9af7);
+    -fx-background-radius: 10;
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-max-width: 44;
+    -fx-max-height: 44;
+    -fx-effect: dropshadow(gaussian, rgba(122, 162, 247, 0.45), 12, 0.25, 0, 2);
+}
+
+.brand-badge-text {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #16161e;
 }
 
 .brand-block {
@@ -21,9 +44,9 @@
 }
 
 .app-logo {
-    -fx-font-size: 22px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
-    -fx-text-fill: #7aa2f7;
+    -fx-text-fill: #c0caf5;
 }
 
 .app-tagline {
@@ -82,8 +105,23 @@
 
 /* —— Workspace —— */
 .workspace-shell {
-    -fx-padding: 16;
+    -fx-padding: 12 16 16 16;
     -fx-background-color: #16161e;
+}
+
+.workspace-bar {
+    -fx-padding: 0 4 0 4;
+}
+
+.workspace-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c0caf5;
+}
+
+.workspace-hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: #565f89;
 }
 
 .workspace-scroll {
@@ -97,11 +135,12 @@
 
 .workspace-card {
     -fx-background-color: #1f2335;
-    -fx-background-radius: 12;
+    -fx-background-radius: 14;
     -fx-border-color: #3b4261;
-    -fx-border-radius: 12;
+    -fx-border-radius: 14;
     -fx-border-width: 1;
-    -fx-padding: 20;
+    -fx-padding: 24;
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.25), 16, 0, 0, 2);
 }
 
 .workspace-drop-target {
@@ -125,9 +164,22 @@
     -fx-padding: 40;
 }
 
+.empty-icon-ring {
+    -fx-background-color: #24283b;
+    -fx-background-radius: 50;
+    -fx-border-color: #3b4261;
+    -fx-border-radius: 50;
+    -fx-border-width: 1;
+    -fx-min-width: 88;
+    -fx-min-height: 88;
+    -fx-max-width: 88;
+    -fx-max-height: 88;
+    -fx-alignment: center;
+}
+
 .empty-icon {
-    -fx-font-size: 48px;
-    -fx-text-fill: #3b4261;
+    -fx-font-size: 36px;
+    -fx-text-fill: #7aa2f7;
 }
 
 .empty-title {
@@ -167,9 +219,15 @@
     -fx-spacing: 14;
 }
 
+.card-hero {
+    -fx-background-color: linear-gradient(to bottom right, #292e42, #24283b);
+    -fx-border-color: #7aa2f7;
+    -fx-border-width: 0 0 0 3;
+    -fx-border-radius: 0 10 10 0;
+}
+
 .sidebar-header {
     -fx-spacing: 4;
-    -fx-padding: 0 0 8 0;
 }
 
 .sidebar-title {
@@ -191,6 +249,7 @@
     -fx-border-width: 1;
     -fx-padding: 14;
     -fx-spacing: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 8, 0, 0, 2);
 }
 
 .card-compact {
@@ -245,6 +304,18 @@
     -fx-alignment: center;
 }
 
+.picker-row {
+    -fx-alignment: top-left;
+}
+
+.color-swatch {
+    -fx-background-color: #7aa2f7;
+    -fx-background-radius: 8;
+    -fx-border-color: #565f89;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+}
+
 .color-values-box {
     -fx-font-family: "SF Mono", "Menlo", "Consolas", monospace;
     -fx-font-size: 11px;
@@ -255,6 +326,10 @@
     -fx-border-color: #3b4261;
     -fx-border-radius: 8;
     -fx-border-width: 1;
+}
+
+.meta-grid {
+    -fx-spacing: 6;
 }
 
 .view-port {
@@ -360,6 +435,16 @@
 .status-text {
     -fx-font-size: 12px;
     -fx-text-fill: #9aa5ce;
+}
+
+.status-progress {
+    -fx-progress-color: #7aa2f7;
+    -fx-background-color: transparent;
+}
+
+.shortcuts-label {
+    -fx-font-size: 10px;
+    -fx-text-fill: #565f89;
 }
 
 /* —— Controls —— */

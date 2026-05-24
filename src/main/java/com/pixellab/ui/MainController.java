@@ -23,10 +23,13 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelReader;
@@ -66,6 +69,9 @@ public class MainController {
     @FXML private Button btnOpen;
     @FXML private Button btnSave;
     @FXML private Button btnReset;
+    @FXML private Button btnOpenEmpty;
+    @FXML private Label workspaceTitleLabel;
+    @FXML private Label workspaceHintLabel;
     @FXML private Menu menuFile;
     @FXML private MenuItem menuOpen;
     @FXML private MenuItem menuSave;
@@ -81,7 +87,9 @@ public class MainController {
     @FXML private Label emptySubtitleLabel;
     @FXML private Label emptyHintLabel;
     @FXML private Region statusDot;
+    @FXML private ProgressIndicator statusProgress;
     @FXML private Label statusLabel;
+    @FXML private Label shortcutsLabel;
     @FXML private Label sidebarTitleLabel;
     @FXML private Label sidebarSubtitleLabel;
     @FXML private Label sidebarSectionImage;
@@ -93,12 +101,15 @@ public class MainController {
     @FXML private Label metaFormatLabel;
     @FXML private Label metaSizeLabel;
     @FXML private Label metaDimensionsLabel;
-    @FXML private Label optionsPlaceholder;
+    @FXML private VBox optionsPlaceholder;
+    @FXML private Label optionsPlaceholderTitle;
+    @FXML private Label optionsPlaceholderText;
     @FXML private VBox optionsPanel;
     @FXML private Label sidebarSectionColor;
     @FXML private Label colorSpaceLabel;
     @FXML private ComboBox<ColorSpaceType> colorSpaceCombo;
     @FXML private Label sidebarSectionPicker;
+    @FXML private Region colorSwatch;
     @FXML private Label colorValuesLabel;
     @FXML private Label sidebarSectionView2d;
     @FXML private StackPane colorSpace2DHost;
@@ -148,19 +159,39 @@ public class MainController {
         setupPaletteSpinner();
         setupColorViews();
         setupImagePick();
+        setupKeyboardShortcuts();
         bindSession();
         applyDebounce.setOnFinished(e -> applyEditsNow());
 
+        updateColorSwatch(122, 162, 247);
         setStatus(I18n.get("status.ready"), StatusMode.IDLE);
         clearMetadataLabels();
         showOptionsForImage(false);
         updateWorkspaceEmpty(true);
+        btnSave.setDisable(true);
+        btnReset.setDisable(true);
     }
 
     private void setupToolbar() {
         btnOpen.setText(I18n.get("menu.open"));
         btnSave.setText(I18n.get("menu.save"));
         btnReset.setText(I18n.get("menu.reset"));
+        btnOpenEmpty.setText(I18n.get("ui.empty.action"));
+    }
+
+    private void setupKeyboardShortcuts() {
+        root.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.O && event.isShortcutDown()) {
+                onOpenImage();
+                event.consume();
+            } else if (event.getCode() == KeyCode.S && event.isShortcutDown()) {
+                onSaveImage();
+                event.consume();
+            } else if (event.getCode() == KeyCode.R && event.isShortcutDown() && event.isShiftDown()) {
+                onResetImage();
+                event.consume();
+            }
+        });
     }
 
     private void setupColorViews() {
@@ -219,6 +250,29 @@ public class MainController {
         colorValuesLabel.setText(ColorValueFormatter.formatAll(r, g, b));
         colorSpace3DView.setRgb(r, g, b);
         colorSpace2DView.setRgb(r, g, b);
+        updateColorSwatch(r, g, b);
+    }
+
+    private void updateColorSwatch(int r, int g, int b) {
+        String hex = String.format(Locale.ROOT, "#%02x%02x%02x", r, g, b);
+        colorSwatch.setStyle(
+                "-fx-background-color: " + hex + ";"
+                        + "-fx-background-radius: 8;"
+                        + "-fx-border-color: #3b4261;"
+                        + "-fx-border-radius: 8;"
+                        + "-fx-border-width: 1;"
+                        + "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 6, 0, 0, 2);");
+    }
+
+    private void updateWorkspaceBar(ImageMetadata meta) {
+        if (meta == null) {
+            workspaceTitleLabel.setText(I18n.get("ui.workspace.title"));
+            workspaceHintLabel.setText(I18n.get("ui.workspace.hint.empty"));
+            return;
+        }
+        workspaceTitleLabel.setText(I18n.get("ui.workspace.title"));
+        workspaceHintLabel.setText(
+                (int) meta.width() + " × " + (int) meta.height() + " · " + meta.format());
     }
 
     private void setupSidebarLayout() {
@@ -331,7 +385,11 @@ public class MainController {
         sidebarSectionImage.setText(I18n.get("sidebar.image"));
         sidebarSectionColor.setText(I18n.get("sidebar.color"));
         colorSpaceLabel.setText(I18n.get("sidebar.colorSpace"));
-        optionsPlaceholder.setText(I18n.get("options.placeholder"));
+        optionsPlaceholderTitle.setText(I18n.get("options.placeholder.title"));
+        optionsPlaceholderText.setText(I18n.get("options.placeholder"));
+        workspaceTitleLabel.setText(I18n.get("ui.workspace.title"));
+        workspaceHintLabel.setText(I18n.get("ui.workspace.hint.empty"));
+        shortcutsLabel.setText(I18n.get("ui.shortcuts"));
         sidebarSectionPicker.setText(I18n.get("sidebar.picker"));
         sidebarSectionView2d.setText(I18n.get("sidebar.view2d"));
         sidebarSectionView3d.setText(I18n.get("sidebar.view3d"));
@@ -354,6 +412,11 @@ public class MainController {
     private void setStatus(String message, StatusMode mode) {
         statusLabel.setText(message);
         statusDot.getStyleClass().removeAll("status-dot-idle", "status-dot-busy");
+        boolean busy = mode == StatusMode.BUSY;
+        statusProgress.setVisible(busy);
+        statusProgress.setManaged(busy);
+        statusDot.setVisible(!busy);
+        statusDot.setManaged(!busy);
         switch (mode) {
             case BUSY -> statusDot.getStyleClass().add("status-dot-busy");
             case OK -> { /* default green dot */ }
@@ -490,6 +553,8 @@ public class MainController {
         optionsPanel.setManaged(hasImage);
         optionsPlaceholder.setVisible(!hasImage);
         optionsPlaceholder.setManaged(!hasImage);
+        btnSave.setDisable(!hasImage);
+        btnReset.setDisable(!hasImage);
     }
 
     private void rebuildChannelControls(ColorSpaceType space) {
@@ -575,12 +640,14 @@ public class MainController {
     private void updateMetadataLabels(ImageMetadata meta) {
         if (meta == null) {
             clearMetadataLabels();
+            updateWorkspaceBar(null);
             return;
         }
         metaNameLabel.setText(meta.fileName());
         metaFormatLabel.setText(meta.format());
         metaSizeLabel.setText(meta.sizeLabel());
         metaDimensionsLabel.setText((int) meta.width() + " × " + (int) meta.height());
+        updateWorkspaceBar(meta);
     }
 
     private void clearMetadataLabels() {
@@ -588,6 +655,7 @@ public class MainController {
         metaFormatLabel.setText("—");
         metaSizeLabel.setText("—");
         metaDimensionsLabel.setText("—");
+        updateWorkspaceBar(null);
     }
 
     private static boolean isSupportedImage(File file) {
