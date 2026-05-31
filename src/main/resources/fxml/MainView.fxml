@@ -141,10 +141,11 @@
                         <StackPane fx:id="colorSpace2DHost" styleClass="view-port" maxWidth="Infinity"/>
                     </VBox>
 
-                    <VBox styleClass="card">
+                    <VBox styleClass="card, card-3d">
                         <Label fx:id="sidebarSectionView3d" styleClass="section-title"/>
                         <Label fx:id="view3dHintLabel" styleClass="section-hint"/>
-                        <StackPane fx:id="colorSpace3DHost" styleClass="view-port" maxWidth="Infinity"/>
+                        <StackPane fx:id="colorSpace3DHost" styleClass="view-port, view-port-3d"
+                                   minHeight="200" prefHeight="200" maxWidth="Infinity"/>
                     </VBox>
 
                     <VBox styleClass="card">

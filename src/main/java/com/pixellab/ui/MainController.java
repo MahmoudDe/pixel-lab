@@ -10,6 +10,7 @@ import com.pixellab.service.ChannelPreviewService;
 import com.pixellab.service.ColorValueFormatter;
 import com.pixellab.service.ImageExportService;
 import com.pixellab.service.ImageProcessingService;
+import com.pixellab.util.ImageViewPixelPicker;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
@@ -30,9 +31,9 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelReader;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.BorderPane;
@@ -41,7 +42,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -199,51 +199,46 @@ public class MainController {
         colorSpace2DView.setPickListener(this::showPickedColor);
         colorSpace2DHost.getChildren().setAll(colorSpace2DView);
 
-        colorSpace3DView = new ColorSpace3DView(300, 180);
+        colorSpace3DView = new ColorSpace3DView();
         colorSpace3DHost.getChildren().setAll(colorSpace3DView.getRoot());
+        colorSpace3DView.bindToHost(colorSpace3DHost);
+        sidebarScroll.addEventFilter(ScrollEvent.ANY, e -> {
+            if (colorSpace3DView.isOverViewport(e.getSceneX(), e.getSceneY())) {
+                colorSpace3DView.zoomFromScroll(e);
+                e.consume();
+            }
+        });
     }
 
     private void setupImagePick() {
         workspaceImageView.setOnMouseClicked(e -> {
-            Image img = session.displayImageProperty().get();
-            if (img == null) {
+            if (!session.hasImage()) {
                 return;
             }
-            int[] rgb = pickPixel(img, e.getX(), e.getY());
+            int[] rgb = pickDisplayedPixel(e.getSceneX(), e.getSceneY());
             if (rgb != null) {
                 showPickedColor(rgb[0], rgb[1], rgb[2]);
             }
         });
     }
 
-    private int[] pickPixel(Image image, double clickX, double clickY) {
-        double imgW = image.getWidth();
-        double imgH = image.getHeight();
-        double viewW = workspaceImageView.getBoundsInLocal().getWidth();
-        double viewH = workspaceImageView.getBoundsInLocal().getHeight();
-        if (viewW <= 0 || viewH <= 0) {
+    /**
+     * Reads the exact displayed pixel (post-edits) using scene coordinates and the ARGB buffer.
+     */
+    private int[] pickDisplayedPixel(double sceneX, double sceneY) {
+        ImageRaster raster = session.sourceRaster().orElse(null);
+        if (raster == null) {
             return null;
         }
-        double scale = Math.min(viewW / imgW, viewH / imgH);
-        double dispW = imgW * scale;
-        double dispH = imgH * scale;
-        double offsetX = (viewW - dispW) / 2;
-        double offsetY = (viewH - dispH) / 2;
-        double ix = (clickX - offsetX) / scale;
-        double iy = (clickY - offsetY) / scale;
-        if (ix < 0 || iy < 0 || ix >= imgW || iy >= imgH) {
-            return null;
-        }
-        PixelReader reader = image.getPixelReader();
-        if (reader == null) {
-            return null;
-        }
-        Color color = reader.getColor((int) ix, (int) iy);
-        return new int[] {
-                (int) Math.round(color.getRed() * 255),
-                (int) Math.round(color.getGreen() * 255),
-                (int) Math.round(color.getBlue() * 255)
-        };
+        return session.displayPixels()
+                .map(pixels -> ImageViewPixelPicker.pickRgbFromBuffer(
+                        pixels, raster.width(), raster.height(),
+                        workspaceImageView, sceneX, sceneY))
+                .orElseGet(() -> ImageViewPixelPicker.pickRgb(
+                        workspaceImageView,
+                        session.displayImageProperty().get(),
+                        sceneX,
+                        sceneY));
     }
 
     private void showPickedColor(int r, int g, int b) {
@@ -287,7 +282,8 @@ public class MainController {
 
     private void setupImageView() {
         workspaceImageView.setPreserveRatio(true);
-        workspaceImageView.setSmooth(true);
+        // Nearest-neighbor scaling so picked pixels match visible colors when zoomed
+        workspaceImageView.setSmooth(false);
         workspaceImageView.fitWidthProperty().bind(
                 Bindings.createDoubleBinding(
                         () -> Math.max(0, workspacePane.getWidth() - 32),

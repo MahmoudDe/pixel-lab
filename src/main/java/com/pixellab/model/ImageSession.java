@@ -8,6 +8,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.Optional;
 
 /**
@@ -22,6 +23,8 @@ public final class ImageSession {
     private final ObjectProperty<ColorSpaceType> activeColorSpace = new SimpleObjectProperty<>(ColorSpaceType.RGB);
     private ImageRaster sourceRaster;
     private WritableImage displayWritable;
+    /** Latest processed pixels shown on screen (for accurate color picking). */
+    private int[] displayPixels;
 
     public ReadOnlyObjectProperty<Image> originalImageProperty() {
         return originalImage.getReadOnlyProperty();
@@ -47,6 +50,10 @@ public final class ImageSession {
         return Optional.ofNullable(sourceRaster);
     }
 
+    public Optional<int[]> displayPixels() {
+        return displayPixels == null ? Optional.empty() : Optional.of(displayPixels);
+    }
+
     public boolean hasImage() {
         return sourceRaster != null;
     }
@@ -65,14 +72,20 @@ public final class ImageSession {
     public void setSourceRaster(ImageRaster raster) {
         this.sourceRaster = raster;
         this.displayWritable = new WritableImage(raster.width(), raster.height());
+        this.displayPixels = Arrays.copyOf(raster.pixels(), raster.pixels().length);
         displayImage.set(displayWritable);
+        sourceRaster.writePixels(displayWritable.getPixelWriter(), displayPixels);
     }
 
     public void updateDisplayPixels(int[] processed) {
-        if (sourceRaster == null || displayWritable == null) {
+        if (sourceRaster == null || displayWritable == null || processed == null) {
             return;
         }
-        sourceRaster.writePixels(displayWritable.getPixelWriter(), processed);
+        if (processed.length != sourceRaster.pixels().length) {
+            return;
+        }
+        displayPixels = Arrays.copyOf(processed, processed.length);
+        sourceRaster.writePixels(displayWritable.getPixelWriter(), displayPixels);
     }
 
     public void clear() {
@@ -82,5 +95,6 @@ public final class ImageSession {
         metadata.set(null);
         sourceRaster = null;
         displayWritable = null;
+        displayPixels = null;
     }
 }

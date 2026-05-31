@@ -8,9 +8,11 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 /**
- * 2D slice of the active color space; click to pick a color.
+ * 2D slice of the active color space; click to pick a color at exact (u, v).
  */
 public final class ColorSpace2DView extends Canvas {
+
+    private static final int GRID_STEPS = 96;
 
     private ColorSpaceType space = ColorSpaceType.RGB;
     private int pickedR = 128;
@@ -26,7 +28,9 @@ public final class ColorSpace2DView extends Canvas {
     public ColorSpace2DView(double width, double height) {
         super(width, height);
         setOnMouseClicked(e -> {
-            int[] rgb = mapClick(e.getX(), e.getY());
+            double u = clamp01(e.getX() / Math.max(1, getWidth()));
+            double v = clamp01(e.getY() / Math.max(1, getHeight()));
+            int[] rgb = sampleAt(u, v);
             pickedR = rgb[0];
             pickedG = rgb[1];
             pickedB = rgb[2];
@@ -48,9 +52,9 @@ public final class ColorSpace2DView extends Canvas {
     }
 
     public void setRgb(int r, int g, int b) {
-        this.pickedR = r;
-        this.pickedG = g;
-        this.pickedB = b;
+        this.pickedR = clamp8(r);
+        this.pickedG = clamp8(g);
+        this.pickedB = clamp8(b);
         redraw();
     }
 
@@ -58,23 +62,28 @@ public final class ColorSpace2DView extends Canvas {
         GraphicsContext gc = getGraphicsContext2D();
         double w = getWidth();
         double h = getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
         gc.setFill(Color.web(AppColors.toHex(AppColors.SURFACE_ELEVATED)));
         gc.fillRect(0, 0, w, h);
 
-        int steps = 48;
+        int steps = GRID_STEPS;
+        double cellW = w / steps;
+        double cellH = h / steps;
         for (int y = 0; y < steps; y++) {
             for (int x = 0; x < steps; x++) {
-                double u = x / (double) (steps - 1);
-                double v = y / (double) (steps - 1);
+                double u = (x + 0.5) / steps;
+                double v = (y + 0.5) / steps;
                 int[] rgb = sampleAt(u, v);
                 gc.setFill(Color.rgb(rgb[0], rgb[1], rgb[2]));
-                gc.fillRect(u * w, v * h, w / steps + 1, h / steps + 1);
+                gc.fillRect(x * cellW, y * cellH, cellW + 1, cellH + 1);
             }
         }
 
         double[] c = ColorSpaceMath.fromRgb(pickedR, pickedG, pickedB, space);
-        double px = componentToU(c, 0) * w;
-        double py = componentToV(c, 1) * h;
+        double px = componentToNormalized(c, 0) * w;
+        double py = componentToNormalized(c, 1) * h;
         gc.setStroke(Color.WHITE);
         gc.setLineWidth(2);
         gc.strokeOval(px - 5, py - 5, 10, 10);
@@ -83,22 +92,25 @@ public final class ColorSpace2DView extends Canvas {
         gc.strokeOval(px - 5, py - 5, 10, 10);
     }
 
-    private int[] mapClick(double x, double y) {
-        double u = Math.max(0, Math.min(1, x / getWidth()));
-        double v = Math.max(0, Math.min(1, y / getHeight()));
-        return sampleAt(u, v);
-    }
-
     private int[] sampleAt(double u, double v) {
+        u = clamp01(u);
+        v = clamp01(v);
         return switch (space) {
             case RGB -> new int[] {
-                    (int) (u * 255), (int) (v * 255), (pickedB & 0xFF)
+                    clamp8(Math.round(u * 255.0)),
+                    clamp8(Math.round(v * 255.0)),
+                    pickedB
             };
             case HSV -> ColorSpaceMath.toRgb(new double[] {
-                    u * 360, v * 100, Math.max(pickedB / 255.0 * 100, 50)
+                    u * 360.0,
+                    v * 100.0,
+                    componentForSlice(ColorSpaceType.HSV, 2)
             }, ColorSpaceType.HSV);
             case CMYK -> ColorSpaceMath.toRgb(new double[] {
-                    u * 100, v * 100, 0, 0
+                    u * 100.0,
+                    v * 100.0,
+                    0,
+                    0
             }, ColorSpaceType.CMYK);
             default -> {
                 double[] comps = ColorSpaceMath.fromRgb(pickedR, pickedG, pickedB, space);
@@ -109,21 +121,39 @@ public final class ColorSpace2DView extends Canvas {
         };
     }
 
+    /** Third-axis value for 2D slice (B in RGB, V in HSV, etc.). */
+    private double componentForSlice(ColorSpaceType space, int channelIndex) {
+        double[] current = ColorSpaceMath.fromRgb(pickedR, pickedG, pickedB, space);
+        if (channelIndex < current.length) {
+            return current[channelIndex];
+        }
+        return maxFor(space, channelIndex) * 0.5;
+    }
+
     private static double maxFor(ColorSpaceType space, int ch) {
         return switch (space) {
             case RGB, YUV, YCBCR -> 255;
-            case CMYK, HSV -> ch == 0 && space == ColorSpaceType.HSV ? 360 : 100;
+            case CMYK -> 100;
+            case HSV -> ch == 0 ? 360 : 100;
             case LAB -> ch == 0 ? 100 : 127;
         };
     }
 
-    private double componentToU(double[] c, int index) {
+    private double componentToNormalized(double[] c, int index) {
         double max = maxFor(space, index);
         double min = (space == ColorSpaceType.LAB && index > 0) ? -128 : 0;
-        return (c[index] - min) / (max - min);
+        return clamp01((c[index] - min) / (max - min));
     }
 
-    private double componentToV(double[] c, int index) {
-        return componentToU(c, index);
+    private static double clamp01(double v) {
+        return Math.max(0, Math.min(1, v));
+    }
+
+    private static int clamp8(int v) {
+        return Math.max(0, Math.min(255, v));
+    }
+
+    private static int clamp8(long v) {
+        return clamp8((int) v);
     }
 }
